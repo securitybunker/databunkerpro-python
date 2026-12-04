@@ -73,8 +73,8 @@ print("File uuid:", file["fileuuid"], "| tags:", file["tags"])
 listing = api.list_user_files("email", "john@pythontest.com", "kyc")
 print("Files tagged kyc:", [f["filename"] for f in listing["files"]])
 
-# Fetch the file back. Content returns base64-encoded in filedata.
-fetched = api.get_file("email", "john@pythontest.com", fileuuid=file["fileuuid"])
+# Fetch the file back. With full, content returns base64-encoded in filedata.
+fetched = api.get_file("email", "john@pythontest.com", fileuuid=file["fileuuid"], full=True)
 print("Decrypted:", base64.b64decode(fetched["filedata"]).decode())
 
 # Or download the decrypted bytes directly.

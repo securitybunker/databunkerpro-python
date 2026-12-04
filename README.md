@@ -77,6 +77,9 @@ print("Files tagged kyc:", [f["filename"] for f in listing["files"]])
 fetched = api.get_file("email", "john@pythontest.com", fileuuid=file["fileuuid"])
 print("Decrypted:", base64.b64decode(fetched["filedata"]).decode())
 
+# Or download the decrypted bytes directly.
+content = api.download_file("email", "john@pythontest.com", file["fileuuid"])
+
 # Delete user record.
 api.delete_user("email", "john@pythontest.com")
 print("User deleted")
@@ -133,8 +136,8 @@ print(f"Created token in uuid format: {token_result['tokenuuid']}")
 Files are attached to a user and can carry tags for later lookup:
 
 ```python
-# Replace the complete tag set on a file. This overwrites, it does not merge.
-api.replace_file_tags("email", "john@pythontest.com", file["fileuuid"], ["archived"])
+# Change some of a file's tags
+api.rename_file_tag("email", "john@pythontest.com", file["fileuuid"], "pending-review", "archived")
 
 api.delete_file("email", "john@pythontest.com", file["fileuuid"])
 ```

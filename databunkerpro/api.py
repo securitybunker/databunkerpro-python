@@ -150,6 +150,7 @@ class TokenOptions(TypedDict, total=False):
     unique: Optional[bool]
     slidingtime: Optional[str]
     finaltime: Optional[str]
+    tags: Optional[Union[List[str], str]]
 
 
 class PolicyOptions(TypedDict, total=False):
@@ -655,14 +656,17 @@ class DatabunkerproAPI:
         mode: str,
         identity: str,
         appname: str,
+        version: Optional[int] = None,
         request_metadata: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Get application data for a user."""
-        data = {
+        """Get application data for a user, optionally at a specific version."""
+        data: Dict[str, Any] = {
             "mode": mode,
             "identity": identity,
             "appname": appname,
         }
+        if version is not None:
+            data["version"] = version
         return self._make_request("AppdataGet", data, request_metadata)
 
     def update_app_data(
@@ -789,13 +793,13 @@ class DatabunkerproAPI:
         identity: str,
         fileuuid: Optional[str] = None,
         filename: Optional[str] = None,
-        raw: Optional[bool] = None,
+        tag: Optional[str] = None,
         request_metadata: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Get a user file, selected by fileuuid or filename.
+        """Get a user file, selected by fileuuid, filename or tag.
 
-        At least one of fileuuid or filename is required. When selecting by
-        filename, the most recently created file with that name is returned.
+        At least one selector is required. When selecting by filename or tag,
+        the most recently created matching file is returned.
         """
         data: Dict[str, Any] = {
             "mode": mode,
@@ -805,9 +809,20 @@ class DatabunkerproAPI:
             data["fileuuid"] = fileuuid
         if filename is not None:
             data["filename"] = filename
-        if raw is not None:
-            data["raw"] = raw
+        if tag is not None:
+            data["tag"] = tag
         return self._make_request("FileGet", data, request_metadata)
+
+    def download_file(
+        self,
+        mode: str,
+        identity: str,
+        fileuuid: str,
+        request_metadata: Optional[Dict[str, Any]] = None,
+    ) -> bytes:
+        """Download a user file's decrypted content as bytes."""
+        data = {"mode": mode, "identity": identity, "fileuuid": fileuuid, "raw": True}
+        return self.raw_request("FileGet", data, request_metadata)
 
     def list_user_files(
         self,
@@ -833,7 +848,7 @@ class DatabunkerproAPI:
             data["tag"] = tag
         return self._make_request("FileListUserFiles", data, request_metadata)
 
-    def replace_file_tags(
+    def add_file_tags(
         self,
         mode: str,
         identity: str,
@@ -841,19 +856,50 @@ class DatabunkerproAPI:
         tags: Union[List[str], str],
         request_metadata: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Replace the complete tag set on a file.
-
-        The supplied list is authoritative — tags not included are removed.
-        Tags are lowercased and de-duplicated, must match
-        ^[a-z0-9][a-z0-9._-]{0,49}$, and at most 16 are kept.
-        """
+        """Add tags to a file, keeping its existing ones."""
         data: Dict[str, Any] = {
             "mode": mode,
             "identity": identity,
             "fileuuid": fileuuid,
             "tags": tags,
         }
-        return self._make_request("FileReplaceTags", data, request_metadata)
+        return self._make_request("FileAddTags", data, request_metadata)
+
+    def delete_file_tags(
+        self,
+        mode: str,
+        identity: str,
+        fileuuid: str,
+        tags: Union[List[str], str],
+        request_metadata: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Remove the given tags from a file."""
+        data: Dict[str, Any] = {
+            "mode": mode,
+            "identity": identity,
+            "fileuuid": fileuuid,
+            "tags": tags,
+        }
+        return self._make_request("FileDeleteTags", data, request_metadata)
+
+    def rename_file_tag(
+        self,
+        mode: str,
+        identity: str,
+        fileuuid: str,
+        tag: str,
+        newtag: str,
+        request_metadata: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Rename one of a file's tags."""
+        data: Dict[str, Any] = {
+            "mode": mode,
+            "identity": identity,
+            "fileuuid": fileuuid,
+            "tag": tag,
+            "newtag": newtag,
+        }
+        return self._make_request("FileRenameTag", data, request_metadata)
 
     def delete_file(
         self,
@@ -1240,6 +1286,37 @@ class DatabunkerproAPI:
     ) -> Dict[str, Any]:
         """Delete a token from DatabunkerPro."""
         return self._make_request("TokenDelete", {"token": token}, request_metadata)
+
+    def add_token_tags(
+        self,
+        token: str,
+        tags: Union[List[str], str],
+        request_metadata: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Add tags to a token, keeping its existing ones."""
+        data = {"token": token, "tags": tags}
+        return self._make_request("TokenAddTags", data, request_metadata)
+
+    def delete_token_tags(
+        self,
+        token: str,
+        tags: Union[List[str], str],
+        request_metadata: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Remove the given tags from a token."""
+        data = {"token": token, "tags": tags}
+        return self._make_request("TokenDeleteTags", data, request_metadata)
+
+    def rename_token_tag(
+        self,
+        token: str,
+        tag: str,
+        newtag: str,
+        request_metadata: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Rename one of a token's tags."""
+        data = {"token": token, "tag": tag, "newtag": newtag}
+        return self._make_request("TokenRenameTag", data, request_metadata)
 
     # Audit Management
     def list_user_audit_events(

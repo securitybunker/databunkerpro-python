@@ -794,12 +794,14 @@ class DatabunkerproAPI:
         fileuuid: Optional[str] = None,
         filename: Optional[str] = None,
         tag: Optional[str] = None,
+        full: bool = False,
         request_metadata: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Get a user file, selected by fileuuid, filename or tag.
+        """Get a user file's metadata, selected by fileuuid, filename or tag.
 
         At least one selector is required. When selecting by filename or tag,
-        the most recently created matching file is returned.
+        the most recently created matching file is returned. With full, the
+        content is also returned, base64-encoded in filedata.
         """
         data: Dict[str, Any] = {
             "mode": mode,
@@ -811,6 +813,8 @@ class DatabunkerproAPI:
             data["filename"] = filename
         if tag is not None:
             data["tag"] = tag
+        if full:
+            data["full"] = True
         return self._make_request("FileGet", data, request_metadata)
 
     def download_file(
@@ -821,8 +825,8 @@ class DatabunkerproAPI:
         request_metadata: Optional[Dict[str, Any]] = None,
     ) -> bytes:
         """Download a user file's decrypted content as bytes."""
-        data = {"mode": mode, "identity": identity, "fileuuid": fileuuid, "raw": True}
-        return self.raw_request("FileGet", data, request_metadata)
+        data = {"mode": mode, "identity": identity, "fileuuid": fileuuid}
+        return self.raw_request("FileDownload", data, request_metadata)
 
     def list_user_files(
         self,
@@ -1602,6 +1606,23 @@ class DatabunkerproAPI:
             "tokens": tokens,
         }
         return self._make_request("BulkListTokens", data, request_metadata)
+
+    def bulk_list_tokens_by_tag(
+        self,
+        unlock_uuid: str,
+        tag: str,
+        offset: int = 0,
+        limit: int = 10,
+        request_metadata: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """List the tokens carrying a tag, with their values. A single tag only."""
+        data = {
+            "unlockuuid": unlock_uuid,
+            "tag": tag,
+            "offset": offset,
+            "limit": limit,
+        }
+        return self._make_request("BulkListTokensByTag", data, request_metadata)
 
     def bulk_delete_tokens(
         self,
